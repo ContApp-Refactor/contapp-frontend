@@ -115,9 +115,14 @@ export const navbarData: INavbarData[] = [
         label: 'Notas Contables',
         items: [
           {
-            routeLink: '/financial/accounting-notes/create',
+            routeLink: '/financial/accounting-notes/bulk',
             icon: 'add_circle',
-            label: 'Registrar nota',
+            label: 'Registro masivo',
+          },
+          {
+            routeLink: '/financial/accounting-notes/create',
+            icon: 'edit_note',
+            label: 'Nota pequeña',
           },
           {
             routeLink: '/financial/accounting-notes/list',

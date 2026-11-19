@@ -1,43 +1,70 @@
 <p-toast></p-toast>
 <div class="h-full w-full rounded-2xl p-4 md:p-6">
   <div class="mb-6">
-    <h1 class="text-xl md:text-3xl font-bold text-primary underline decoration-secondary-light underline-offset-4">
-      Notas Contables
-    </h1>
+    <h1 class="text-xl md:text-3xl font-bold text-primary underline decoration-secondary-light underline-offset-4">Notas Contables</h1>
     <div class="mt-2 flex flex-wrap items-center justify-between gap-3">
-      <p class="text-gray-600 text-sm md:text-base">Consulta las notas contables registradas.</p>
+      <p class="text-gray-600 text-sm md:text-base">Consulta, filtra y revisa los asientos registrados.</p>
       <div class="flex flex-wrap gap-2">
-        <p-button label="Nota pequeña" severity="secondary" [outlined]="true" routerLink="/financial/accounting-notes/create"></p-button>
         <p-button label="Registro masivo" routerLink="/financial/accounting-notes/bulk"></p-button>
+        <p-button label="Nota pequeña" severity="secondary" [outlined]="true" routerLink="/financial/accounting-notes/create"></p-button>
       </div>
     </div>
   </div>
 
-  <div class="bg-white rounded-lg shadow-sm">
-    <p-table [value]="(notes$ | async) ?? []" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5, 10, 20]" responsiveLayout="scroll" styleClass="p-datatable-striped">
-      <ng-template pTemplate="header"><tr><th>ID</th><th>Número</th><th>Fecha</th><th>Concepto</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></ng-template>
+  <section class="mb-4 rounded-lg bg-white p-4 shadow-sm" aria-label="Filtros de notas contables">
+    <h2 class="mb-3 text-base font-semibold text-primary">Filtros</h2>
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <input pInputText [(ngModel)]="searchText" class="w-full" placeholder="Buscar número, tercero o concepto" aria-label="Buscar notas" />
+      <p-select [options]="statusOptions" [(ngModel)]="filterStatus" optionLabel="label" optionValue="value" placeholder="Todos los estados" styleClass="w-full"></p-select>
+      <p-select [options]="originOptions" [(ngModel)]="filterOrigin" optionLabel="label" optionValue="value" placeholder="Todos los orígenes" styleClass="w-full"></p-select>
+      <input pInputText type="date" [(ngModel)]="dateFrom" aria-label="Desde fecha" class="w-full" />
+      <input pInputText type="date" [(ngModel)]="dateTo" aria-label="Hasta fecha" class="w-full" />
+    </div>
+    <div class="mt-3 flex justify-end">
+      <p-button label="Limpiar filtros" severity="secondary" [outlined]="true" (onClick)="clearFilters()"></p-button>
+    </div>
+  </section>
+
+  <div class="rounded-lg bg-white shadow-sm">
+    <p-table [value]="filteredNotes((notes$ | async) ?? [])" [paginator]="true" [rows]="10" [rowsPerPageOptions]="[5, 10, 20]" responsiveLayout="scroll" styleClass="p-datatable-striped">
+      <ng-template pTemplate="header"><tr><th>Fecha</th><th>Número de factura / nota</th><th>Primer tercero</th><th>Concepto</th><th>Total</th><th>Estado</th><th>Acciones</th></tr></ng-template>
       <ng-template pTemplate="body" let-note>
         <tr>
-          <td>{{ note.id }}</td>
-          <td class="font-semibold">{{ note.number }}</td>
           <td>{{ note.date | date:'dd/MM/yyyy' }}</td>
-          <td>{{ note.concept }}</td>
+          <td class="font-semibold">{{ note.number }}</td>
+          <td>{{ firstThirdParty(note) || '—' }}</td>
+          <td class="max-w-80"><span class="line-clamp-2" [title]="note.concept">{{ note.concept }}</span></td>
           <td>{{ note.totalAmount | currency:'COP':'symbol-narrow':'1.0-0' }}</td>
           <td><p-tag [value]="note.status" [severity]="severity(note.status)" [attr.title]="note.annulmentReason || null"></p-tag></td>
-          <td class="flex gap-2">
+          <td class="whitespace-nowrap">
+            <p-button icon="pi pi-eye" label="Ver asiento" severity="secondary" [outlined]="true" ariaLabel="Ver asiento contable" (onClick)="view(note)"></p-button>
             <p-button *ngIf="note.status === 'DRAFT' && note.originModule === 'contapp-frontend'" label="Editar" severity="secondary" [outlined]="true" (onClick)="edit(note.id)"></p-button>
             <p-button *ngIf="note.status === 'DRAFT' && note.originModule === 'contapp-frontend'" label="Descartar borrador" severity="danger" [outlined]="true" (onClick)="annulDraft(note)"></p-button>
-            <p-button
-              *ngIf="note.status === 'DRAFT'"
-              label="Contabilizar"
-              [loading]="postingNoteIds.has(note.id)"
-              [disabled]="postingNoteIds.has(note.id)"
-              (onClick)="post(note.id)">
-            </p-button>
+            <p-button *ngIf="note.status === 'DRAFT'" label="Contabilizar" [loading]="postingNoteIds.has(note.id)" [disabled]="postingNoteIds.has(note.id)" (onClick)="post(note.id)"></p-button>
           </td>
         </tr>
       </ng-template>
-      <ng-template pTemplate="emptymessage"><tr><td colspan="7" class="text-center py-8 text-gray-600">No hay notas contables registradas.</td></tr></ng-template>
+      <ng-template pTemplate="emptymessage"><tr><td colspan="7" class="text-center py-8 text-gray-600">No hay notas que coincidan con los filtros.</td></tr></ng-template>
     </p-table>
   </div>
 </div>
+
+<p-dialog [(visible)]="detailVisible" [modal]="true" [draggable]="false" [resizable]="false" [style]="{ width: 'min(1000px, 96vw)' }" header="Detalle del asiento contable">
+  <ng-container *ngIf="selectedNote as note">
+    <div class="mb-4 grid grid-cols-1 gap-3 rounded-lg bg-surface-50 p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div><span class="block text-xs text-gray-500">Número</span><strong>{{ note.number }}</strong></div>
+      <div><span class="block text-xs text-gray-500">ID contable</span><strong>{{ note.id }}</strong></div>
+      <div><span class="block text-xs text-gray-500">Fecha</span><strong>{{ note.date | date:'dd/MM/yyyy' }}</strong></div>
+      <div><span class="block text-xs text-gray-500">Tipo / estado</span><strong>{{ note.documentTypeCode }} · {{ note.status }}</strong></div>
+      <div><span class="block text-xs text-gray-500">Origen</span><strong>{{ note.originModule }} · {{ note.originId }}</strong></div>
+      <div class="sm:col-span-2 lg:col-span-4"><span class="block text-xs text-gray-500">Concepto</span><p class="whitespace-pre-wrap">{{ note.concept }}</p></div>
+    </div>
+    <p-table [value]="note.details" responsiveLayout="scroll" styleClass="p-datatable-striped">
+      <ng-template pTemplate="header"><tr><th>#</th><th>Cuenta</th><th>Tercero</th><th>Centro de costo</th><th>Descripción</th><th class="text-right">Débito</th><th class="text-right">Crédito</th></tr></ng-template>
+      <ng-template pTemplate="body" let-line let-rowIndex="rowIndex">
+        <tr><td>{{ rowIndex + 1 }}</td><td>{{ line.accountCode }}</td><td>{{ line.thirdPartyDocument || '—' }}</td><td>{{ line.costCenterCode || '—' }}</td><td>{{ line.description || '—' }}</td><td class="text-right">{{ line.debit | currency:'COP':'symbol-narrow':'1.0-0' }}</td><td class="text-right">{{ line.credit | currency:'COP':'symbol-narrow':'1.0-0' }}</td></tr>
+      </ng-template>
+      <ng-template pTemplate="footer"><tr><td colspan="5" class="text-right font-semibold">Totales</td><td class="text-right font-semibold">{{ noteDebit(note) | currency:'COP':'symbol-narrow':'1.0-0' }}</td><td class="text-right font-semibold">{{ noteCredit(note) | currency:'COP':'symbol-narrow':'1.0-0' }}</td></tr></ng-template>
+    </p-table>
+  </ng-container>
+</p-dialog>

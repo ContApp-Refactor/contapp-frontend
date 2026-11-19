@@ -5,6 +5,10 @@ import { catchError, Observable, of } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
+import { DialogModule } from 'primeng/dialog';
+import { FormsModule } from '@angular/forms';
+import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { AccountingNoteResponse } from '../../Models/accounting-note.models';
@@ -16,13 +20,33 @@ import { accountingErrorMessage } from '../../Services/accounting-error-message'
 @Component({
   selector: 'app-manual-entry-list',
   standalone: true,
-  imports: [CommonModule, AsyncPipe, DatePipe, TableModule, ButtonModule, TagModule, RouterLink, ToastModule],
+  imports: [CommonModule, AsyncPipe, DatePipe, FormsModule, TableModule, ButtonModule, TagModule, DialogModule, InputTextModule, SelectModule, RouterLink, ToastModule],
   templateUrl: './manual-entry-list.component.html',
   styleUrls: ['./manual-entry-list.component.css'],
 })
 export class ManualEntryListComponent implements OnInit {
   notes$!: Observable<AccountingNoteResponse[]>;
   readonly postingNoteIds = new Set<number>();
+  searchText = '';
+  filterStatus = '';
+  filterOrigin = '';
+  dateFrom = '';
+  dateTo = '';
+  detailVisible = false;
+  selectedNote: AccountingNoteResponse | null = null;
+  readonly statusOptions = [
+    { label: 'Todos los estados', value: '' },
+    { label: 'Borrador', value: 'DRAFT' },
+    { label: 'Contabilizada', value: 'POSTED' },
+    { label: 'Anulada', value: 'ANNULLED' },
+  ];
+  readonly originOptions = [
+    { label: 'Todos los orígenes', value: '' },
+    { label: 'Manual', value: 'contapp-frontend' },
+    { label: 'Facturación', value: 'billing' },
+    { label: 'Cartera', value: 'portfolio' },
+    { label: 'Otros automáticos', value: '__AUTOMATIC__' },
+  ];
 
   constructor(
     private readonly noteService: AccountingNoteService,
@@ -54,6 +78,61 @@ export class ManualEntryListComponent implements OnInit {
   }
 
   edit(noteId: number): void { void this.router.navigate(['/financial/accounting-notes/edit', noteId]); }
+
+  filteredNotes(notes: AccountingNoteResponse[]): AccountingNoteResponse[] {
+    const query = this.searchText.trim().toLocaleLowerCase();
+    return notes.filter(note => {
+      const third = this.firstThirdParty(note);
+      const matchesText = !query || [note.number, note.concept, third, note.documentTypeCode]
+        .some(value => value?.toLocaleLowerCase().includes(query));
+      return matchesText
+        && (!this.filterStatus || note.status === this.filterStatus)
+        && (!this.filterOrigin || (this.filterOrigin === '__AUTOMATIC__'
+          ? note.originModule !== 'contapp-frontend'
+          : note.originModule === this.filterOrigin))
+        && (!this.dateFrom || note.date >= this.dateFrom)
+        && (!this.dateTo || note.date <= this.dateTo);
+    });
+  }
+
+  clearFilters(): void {
+    this.searchText = '';
+    this.filterStatus = '';
+    this.filterOrigin = '';
+    this.dateFrom = '';
+    this.dateTo = '';
+  }
+
+  firstThirdParty(note: AccountingNoteResponse): string | null {
+    return note.details?.find(line => line.thirdPartyDocument)?.thirdPartyDocument ?? null;
+  }
+
+  view(note: AccountingNoteResponse): void {
+    const enterpriseId = this.localStorage.getIdEnterprise();
+    if (!enterpriseId) {
+      this.messages.add({ severity: 'warn', summary: 'Empresa no seleccionada', detail: 'Selecciona una empresa para consultar el asiento.' });
+      return;
+    }
+    this.noteService.getById(note.id, enterpriseId).subscribe({
+      next: fullNote => {
+        this.selectedNote = fullNote;
+        this.detailVisible = true;
+      },
+      error: error => this.messages.add({
+        severity: 'error',
+        summary: 'No se pudo cargar el asiento',
+        detail: accountingErrorMessage(error, 'Actualiza la lista e inténtalo de nuevo.'),
+      }),
+    });
+  }
+
+  noteDebit(note: AccountingNoteResponse): number {
+    return note.details?.reduce((sum, line) => sum + Number(line.debit || 0), 0) ?? 0;
+  }
+
+  noteCredit(note: AccountingNoteResponse): number {
+    return note.details?.reduce((sum, line) => sum + Number(line.credit || 0), 0) ?? 0;
+  }
 
   post(noteId: number): void {
     const enterpriseId = this.localStorage.getIdEnterprise();

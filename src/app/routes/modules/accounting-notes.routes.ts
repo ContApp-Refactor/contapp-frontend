@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 
 export const ACCOUNTING_NOTES_ROUTES: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'list' },
+  { path: '', pathMatch: 'full', redirectTo: 'bulk' },
   {
     path: 'list',
     data: { breadcrumb: 'Notas Contables' },

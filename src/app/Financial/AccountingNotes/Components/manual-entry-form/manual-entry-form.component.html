@@ -39,8 +39,17 @@
           <p-select [options]="documentTypes" optionLabel="label" optionValue="value" formControlName="documentTypeCode" placeholder="Seleccione" appendTo="body" styleClass="w-full"></p-select>
         </div>
         <div class="md:col-span-2">
-          <label class="label-title label-required">Concepto</label>
-          <input pInputText formControlName="concept" class="input-base w-full" placeholder="Ingrese el concepto de la nota" />
+          <label for="manual-entry-concept" class="label-title label-required">Concepto</label>
+          <textarea
+            id="manual-entry-concept"
+            pInputTextarea
+            formControlName="concept"
+            class="input-base w-full min-h-28 resize-y"
+            rows="4"
+            maxlength="5000"
+            placeholder="Escriba el concepto o comentario de la nota (máximo 5.000 caracteres)"
+          ></textarea>
+          <small class="mt-1 block text-right text-gray-500">{{ form.get('concept')?.value?.length ?? 0 }}/5000</small>
         </div>
       </div>
     </div>

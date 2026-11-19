@@ -31,8 +31,8 @@
         <p-select [options]="documentTypes" optionLabel="label" optionValue="value" [(ngModel)]="documentTypeCode" placeholder="Seleccione" appendTo="body" styleClass="w-full"></p-select>
       </div>
       <div>
-        <label class="label-title label-required">Concepto</label>
-        <input pInputText [(ngModel)]="concept" maxlength="255" class="input-base w-full" placeholder="Concepto de la nota" />
+        <label for="bulk-entry-concept" class="label-title label-required">Concepto</label>
+        <textarea id="bulk-entry-concept" pInputTextarea [(ngModel)]="concept" maxlength="5000" rows="3" class="input-base w-full min-h-24 resize-y" placeholder="Concepto o comentario de la nota (máximo 5.000 caracteres)"></textarea>
       </div>
     </div>
   </section>
@@ -57,7 +57,7 @@
           <td style="min-width: 15rem"><p-select [options]="costCenters" optionLabel="name" optionValue="code" [(ngModel)]="line.costCenterCode" [ngModelOptions]="{standalone:true}" placeholder="Opcional" appendTo="body" styleClass="w-full"></p-select></td>
           <td style="min-width: 12rem"><p-inputnumber [(ngModel)]="line.debit" [ngModelOptions]="{standalone:true}" mode="currency" currency="COP" locale="es-CO" styleClass="w-full"></p-inputnumber></td>
           <td style="min-width: 12rem"><p-inputnumber [(ngModel)]="line.credit" [ngModelOptions]="{standalone:true}" mode="currency" currency="COP" locale="es-CO" styleClass="w-full"></p-inputnumber></td>
-          <td style="min-width: 16rem"><input pInputText [(ngModel)]="line.description" [ngModelOptions]="{standalone:true}" class="input-base w-full" /></td>
+          <td style="min-width: 16rem"><input pInputText [(ngModel)]="line.description" [ngModelOptions]="{standalone:true}" (ngModelChange)="onDescriptionChange(line, $event)" class="input-base w-full" /></td>
           <td><p-button icon="pi pi-trash" severity="danger" [text]="true" [disabled]="lines.length <= 2" ariaLabel="Eliminar línea" (onClick)="removeLine(rowIndex)"></p-button></td>
         </tr>
       </ng-template>

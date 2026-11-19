@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
+import { InputTextarea } from 'primeng/inputtextarea';
 import { MessageService } from 'primeng/api';
 import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
@@ -28,7 +29,7 @@ type BulkLine = AccountingNoteDetailRequest;
 @Component({
   selector: 'app-accounting-note-bulk-entry',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TableModule, ButtonModule, InputNumberModule, InputTextModule, SelectModule, ToastModule],
+  imports: [CommonModule, FormsModule, RouterLink, TableModule, ButtonModule, InputNumberModule, InputTextModule, InputTextarea, SelectModule, ToastModule],
   templateUrl: './bulk-entry.component.html',
 })
 export class BulkEntryComponent implements OnInit {
@@ -44,6 +45,7 @@ export class BulkEntryComponent implements OnInit {
   loading = true;
   saving = false;
   fileName = '';
+  private customDescriptions = new WeakSet<BulkLine>();
 
   constructor(
     private readonly catalogFacade: AccountingCatalogFacade,
@@ -86,7 +88,20 @@ export class BulkEntryComponent implements OnInit {
   get isBalanced(): boolean { return this.lines.length >= 2 && this.totalDebit > 0 && Math.abs(this.totalDebit - this.totalCredit) < 0.01; }
 
   addLine(): void {
-    if (this.lines.length < this.maxLines) this.lines = [...this.lines, this.emptyLine()];
+    if (this.lines.length < this.maxLines) {
+      this.lines = [...this.lines, { ...this.emptyLine(), description: this.lines[0]?.description ?? null }];
+    }
+  }
+
+  onDescriptionChange(line: BulkLine, value: string | null): void {
+    const lineIndex = this.lines.indexOf(line);
+    if (lineIndex === 0) {
+      this.lines.slice(1).forEach(other => {
+        if (!this.customDescriptions.has(other)) other.description = value;
+      });
+    } else if (lineIndex > 0) {
+      this.customDescriptions.add(line);
+    }
   }
 
   removeLine(index: number): void {
@@ -133,6 +148,8 @@ export class BulkEntryComponent implements OnInit {
       if (parsed.length < 2) throw new Error('El archivo debe tener al menos dos líneas contables.');
       if (parsed.length > this.maxLines) throw new Error(`El máximo permitido es ${this.maxLines} líneas por nota.`);
       this.lines = parsed;
+      this.customDescriptions = new WeakSet<BulkLine>();
+      parsed.slice(1).forEach(line => this.customDescriptions.add(line));
       this.fileName = file.name;
       this.messages.add({ severity: 'success', summary: 'Archivo cargado', detail: parsed.length + ' líneas listas para revisar.' });
     } catch (error) {

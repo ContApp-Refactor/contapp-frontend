@@ -1,10 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { DatePickerModule } from 'primeng/datepicker';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
+import { InputTextarea } from 'primeng/inputtextarea';
 import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
 import { MessageService } from 'primeng/api';
@@ -27,12 +29,12 @@ import {
   standalone: true,
   imports: [
     CommonModule, RouterLink, ReactiveFormsModule, DatePickerModule, InputNumberModule,
-    InputTextModule, SelectModule, ButtonModule, ToastModule,
+    InputTextModule, InputTextarea, SelectModule, ButtonModule, ToastModule,
   ],
   templateUrl: './manual-entry-form.component.html',
   styleUrls: ['./manual-entry-form.component.css'],
 })
-export class ManualEntryFormComponent implements OnInit {
+export class ManualEntryFormComponent implements OnInit, OnDestroy {
   readonly form: FormGroup;
 
   documentTypes: DocumentTypeOption[] = [];
@@ -44,6 +46,7 @@ export class ManualEntryFormComponent implements OnInit {
   loadingCatalogs = false;
   editingNoteId: number | null = null;
   private originalNote: import('../../Models/accounting-note.models').AccountingNoteResponse | null = null;
+  private firstDescriptionSubscription?: Subscription;
 
   constructor(
     private readonly fb: FormBuilder,
@@ -58,7 +61,7 @@ export class ManualEntryFormComponent implements OnInit {
     this.form = this.fb.group({
       date: [new Date(), Validators.required],
       documentTypeCode: ['NC', Validators.required],
-      concept: ['', [Validators.required, Validators.maxLength(255)]],
+      concept: ['', [Validators.required, Validators.maxLength(5000)]],
       details: this.fb.array([this.createDetail(), this.createDetail()]),
     });
   }
@@ -92,6 +95,8 @@ export class ManualEntryFormComponent implements OnInit {
         }
         if (this.editingNoteId !== null && Number.isFinite(this.editingNoteId)) {
           this.loadDraft(this.editingNoteId);
+        } else {
+          this.bindFirstLineDescription();
         }
       },
       error: (error) => {
@@ -103,6 +108,10 @@ export class ManualEntryFormComponent implements OnInit {
         });
       },
     });
+  }
+
+  ngOnDestroy(): void {
+    this.firstDescriptionSubscription?.unsubscribe();
   }
 
   get details(): FormArray { return this.form.get('details') as FormArray; }
@@ -134,7 +143,11 @@ export class ManualEntryFormComponent implements OnInit {
     return detail;
   }
 
-  addDetail(): void { this.details.push(this.createDetail()); }
+  addDetail(): void {
+    const detail = this.createDetail();
+    detail.get('description')?.setValue(this.details.at(0)?.get('description')?.value ?? '', { emitEvent: false });
+    this.details.push(detail);
+  }
 
   removeDetail(index: number): void {
     if (this.details.length <= 2) {
@@ -142,6 +155,7 @@ export class ManualEntryFormComponent implements OnInit {
       return;
     }
     this.details.removeAt(index);
+    if (index === 0 && this.editingNoteId === null) this.bindFirstLineDescription();
   }
 
   save(): void {
@@ -252,6 +266,19 @@ export class ManualEntryFormComponent implements OnInit {
   private parseLocalDate(value: string): Date {
     const [year, month, day] = value.split('-').map(Number);
     return new Date(year, month - 1, day);
+  }
+
+  private bindFirstLineDescription(): void {
+    this.firstDescriptionSubscription?.unsubscribe();
+    if (this.editingNoteId !== null) return;
+    const firstDescription = this.details.at(0)?.get('description');
+    if (!firstDescription) return;
+    this.firstDescriptionSubscription = firstDescription.valueChanges.subscribe((value: string | null) => {
+      this.details.controls.slice(1).forEach(line => {
+        const description = line.get('description');
+        if (description?.pristine) description.setValue(value ?? '', { emitEvent: false });
+      });
+    });
   }
 
   private reset(): void {

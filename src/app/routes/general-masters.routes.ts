@@ -18,6 +18,43 @@ export const GENERAL_MASTERS_ROUTES: Routes = [
       ),
   },
   {
+    path: 'subjects',
+    data: {
+      breadcrumb: 'Materias',
+    },
+    children: [
+      {
+        path: '',
+        redirectTo: 'list',
+        pathMatch: 'full',
+      },
+      {
+        path: 'list',
+        data: { breadcrumb: null },
+        loadComponent: () =>
+          import('../GeneralMasters/Subjects/list-subjects/list-subjects.component').then(
+            (m) => m.ListSubjectsComponent
+          ),
+      },
+      {
+        path: 'create',
+        data: { breadcrumb: 'Crear Materia' },
+        loadComponent: () =>
+          import('../GeneralMasters/Subjects/create-subjects/create-subjects.component').then(
+            (m) => m.CreateSubjectsComponent
+          ),
+      },
+      {
+        path: 'edit/:code',
+        data: { breadcrumb: 'Editar Materia' },
+        loadComponent: () =>
+          import('../GeneralMasters/Subjects/edit-subjects/edit-subjects.component').then(
+            (m) => m.EditSubjectsComponent
+          ),
+      },
+    ],
+  },
+  {
     path: 'account-catalogue',
     data: {
       breadcrumb: 'Catálogo de Cuentas',
@@ -80,6 +117,14 @@ export const GENERAL_MASTERS_ROUTES: Routes = [
     data: { breadcrumb: 'Bancos y Cuentas Bancarias' },
     loadChildren: () =>
       import('../routes/modules/bank-accounts.routes').then((m) => m.BANK_ACCOUNTS_ROUTES),
+  },
+  {
+    path: 'help-panels',
+    data: { breadcrumb: 'Centro de Ayuda' },
+    loadComponent: () =>
+      import('../GeneralMasters/Components/MenuCards/menu.component').then(
+        (m) => m.MenuComponent
+      ),
   },
   {
     path: 'help-center',

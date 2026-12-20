@@ -17,6 +17,12 @@ export const FINANCIAL_ROUTES: Routes = [
       ),
   },
   {
+    path: 'accounting-notes',
+    data: { breadcrumb: 'Notas Contables' },
+    loadChildren: () =>
+      import('../routes/modules/accounting-notes.routes').then((m) => m.ACCOUNTING_NOTES_ROUTES),
+  },
+  {
     path: 'reports',
     data: {
       breadcrumb: 'Reportes',

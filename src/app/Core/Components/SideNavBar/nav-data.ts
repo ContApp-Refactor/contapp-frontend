@@ -98,12 +98,12 @@ export const navbarData: INavbarData[] = [
     label: 'Financiero',
     items: [
       {
-        routeLink: 'TO DO',
+        routeLink: '/todo',
         icon: 'circle',
         label: 'Maestros',
         items: [
           {
-            routeLink: 'TO DO',
+            routeLink: '/todo',
             icon: 'docs',
             label: 'Documentos',
           },
@@ -149,33 +149,33 @@ export const navbarData: INavbarData[] = [
         ],
       },
       {
-        routeLink: 'financial/treasury',
+        routeLink: '/financial/treasury',
         icon: 'money_bag',
         roles: ['Estudiante', 'Profesor', 'Administrador'],
         label: 'Tesorería',
         items: [
           {
-            routeLink: 'financial/treasury/operations',
+            routeLink: '/financial/treasury/operations',
             icon: 'payments',
             label: 'Operaciones de Tesorería',
           },
           {
-            routeLink: 'financial/treasury/purchase-bills',
+            routeLink: '/financial/treasury/purchase-bills',
             icon: 'description',
             label: 'Programación Ordenes de Pago',
           },
           {
-            routeLink: 'financial/treasury/expense-receipts',
+            routeLink: '/financial/treasury/expense-receipts',
             icon: 'receipt_long',
             label: 'Comprobantes de Egreso',
           },
           {
-            routeLink: 'financial/treasury/reports/vendors',
+            routeLink: '/financial/treasury/reports/vendors',
             icon: 'analytics',
             label: 'Reportes de Proveedores',
           },
           {
-            routeLink: 'financial/treasury/reports/aging-report',
+            routeLink: '/financial/treasury/reports/aging-report',
             icon: 'schedule',
             label: 'Vencimiento por edades',
           },
@@ -239,12 +239,12 @@ export const navbarData: INavbarData[] = [
     label: 'Comercial',
     items: [
       {
-        routeLink: 'business-masters',
+        routeLink: '/commercial/business-masters',
         icon: 'construction',
         label: 'Maestros Comerciales',
         items: [
           {
-            routeLink: 'TO DO',
+            routeLink: '/todo',
             icon: 'decimal_increase',
             label: 'Modelos de Valoracion',
             items: [
@@ -261,7 +261,7 @@ export const navbarData: INavbarData[] = [
             ],
           },
           {
-            routeLink: 'TO DO',
+            routeLink: '/todo',
             icon: 'analytics',
             label: 'Reportes',
           },
@@ -304,7 +304,7 @@ export const navbarData: INavbarData[] = [
         label: 'Movimiento de Inventario No Comercial'
       },
       {
-        routeLink: 'TO DO',
+        routeLink: '/todo',
         icon: 'analytics',
         label: 'Reportes',
       },
